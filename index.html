@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SaeNal의 말해보기 카드</title>
-<meta name="claude:search" content="영어 회화 복습용 플래시카드. 내가 수업에서 한 영어 문장을 보고 더 자연스러운 표현을 먼저 말해본 뒤, 칠판 모양 카드를 열어 정답과 이유를 확인한다. 이유의 핵심은 빈칸으로 가려져 있어 눌러서 확인한다. 말하기 연습 카드, 오답 노트.">
+<meta name="claude:search" content="영어 회화 복습용 플래시카드. 내가 수업에서 한 영어 문장을 보고 더 자연스러운 표현을 먼저 말해본 뒤, 칠판 모양 카드를 열어 정답과 이유를 확인한다. 정답 문장의 핵심 표현과 이유의 핵심은 빈칸으로 가려져 있어 눌러서 확인한다. 말하기 연습 카드, 오답 노트.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
@@ -141,8 +141,8 @@ kbd{font-family:inherit;font-size:.78rem;border:1px solid var(--line);border-bot
       <label>수업일<input id="nDate" type="date"></label>
       <label>하고 싶었던 말 (한국어)<input id="nIntent" placeholder="예: 배달시켜 먹었어요"></label>
       <label>내가 한 말<textarea id="nSaid" placeholder="I ate delivery food."></textarea></label>
-      <label>더 자연스러운 표현 (여러 개면 한 줄에 하나씩)<textarea id="nBetter" placeholder="We ordered it for delivery."></textarea></label>
-      <label>이유<textarea id="nWhy" placeholder="배달시키다 = order (for delivery)"></textarea></label>
+      <label>더 자연스러운 표현 (여러 개면 한 줄에 하나씩, 가릴 부분은 [[ ]]로 감싸요)<textarea id="nBetter" placeholder="We ordered it for delivery."></textarea></label>
+      <label>이유 (가릴 부분은 [[ ]]로 감싸요)<textarea id="nWhy" placeholder="배달시키다 = order (for delivery)"></textarea></label>
       <button class="primary" id="nSave">카드 저장</button>
       <p class="note" id="nMsg" role="status"></p>
     </div>
@@ -225,9 +225,9 @@ kbd{font-family:inherit;font-size:.78rem;border:1px solid var(--line);border-bot
     const board = el("div","board"); board.tabIndex = 0; board.setAttribute("role","button"); board.setAttribute("aria-label","칠판을 열어 자연스러운 표현 보기");
     const cover = el("div","cover"); cover.appendChild(el("strong",null,"칠판을 눌러 정답 보기")); cover.appendChild(el("span",null,"말해본 다음에 열어요"));
     const ans = el("div","answer");
-    const ul = el("ul"); (c.better || []).forEach(b => ul.appendChild(el("li",null,b))); ans.appendChild(ul);
-    let blanks = [];
-    if (c.why) { const w = el("p","why"); w.appendChild(el("b",null,"왜? ")); blanks = renderWhy(c.why, w); ans.appendChild(w); }
+    const ul = el("ul"); let blanks = [];
+    (c.better || []).forEach(b => { const li = el("li"); blanks = blanks.concat(renderWhy(b, li)); ul.appendChild(li); }); ans.appendChild(ul);
+    if (c.why) { const w = el("p","why"); w.appendChild(el("b",null,"왜? ")); blanks = blanks.concat(renderWhy(c.why, w)); ans.appendChild(w); }
     const row = el("div","speak-row");
     if (blanks.length) {
       const all = el("button","chalkbtn","빈칸 모두 보기"); all.type = "button";
@@ -236,7 +236,7 @@ kbd{font-family:inherit;font-size:.78rem;border:1px solid var(--line);border-bot
     }
     if (tts) {
       const listen = el("button","chalkbtn","🔊 들어보기"); listen.type = "button";
-      listen.addEventListener("click", e => { e.stopPropagation(); tts.speak((c.better||[]).join(" ... "), {language:"en", rate:0.9}).catch(()=>{}); });
+      listen.addEventListener("click", e => { e.stopPropagation(); tts.speak((c.better||[]).map(plain).join(" ... "), {language:"en", rate:0.9}).catch(()=>{}); });
       row.appendChild(listen);
     }
     if (db && canWrite) {
@@ -272,6 +272,7 @@ kbd{font-family:inherit;font-size:.78rem;border:1px solid var(--line);border-bot
     stage._open = () => { if (!board.classList.contains("open")) { open(); return; } const nb = blanks.find(b => !b.classList.contains("shown")); if (nb) nb._reveal(); };
   }
 
+  function plain(t){ return String(t).replace(/\[\[(.+?)\]\]/g, "$1"); }
   function renderWhy(text, host){
     const out = []; const re = /\[\[(.+?)\]\]/g; let last = 0, m;
     while ((m = re.exec(text))) {
