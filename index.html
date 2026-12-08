@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SaeNal의 말해보기 카드</title>
+<meta name="claude:search" content="영어 회화 복습용 플래시카드. 내가 수업에서 한 영어 문장을 보고 더 자연스러운 표현을 먼저 말해본 뒤, 칠판 모양 카드를 열어 정답과 이유를 확인한다. 이유의 핵심은 빈칸으로 가려져 있어 눌러서 확인한다. 말하기 연습 카드, 오답 노트.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F2F4F7; --surface:#FFFFFF; --ink:#1E2B45; --muted:#5D6880; --line:#D6DBE4;
+  --board:#2C4A3E; --chalk:#EEF3EF; --chalk-dim:#B9CBBF; --marker:#F4D35E;
+  --mine:#A8414F; --mine-bg:#F8E9EB; --ok:#2F7D5B; --again:#B5732A;
+  --kr:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --en:"Literata",Georgia,"Times New Roman",serif;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#141A24; --surface:#1C2431; --ink:#E6EAF2; --muted:#9AA5BA; --line:#2F3A4C;
+    --board:#24423A; --chalk:#EEF3EF; --chalk-dim:#A9BFB2; --marker:#E9C84F;
+    --mine:#F0A3AE; --mine-bg:#3A2329; --ok:#6CC59B; --again:#E2A766;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#141A24; --surface:#1C2431; --ink:#E6EAF2; --muted:#9AA5BA; --line:#2F3A4C;
+  --board:#24423A; --chalk:#EEF3EF; --chalk-dim:#A9BFB2; --marker:#E9C84F;
+  --mine:#F0A3AE; --mine-bg:#3A2329; --ok:#6CC59B; --again:#E2A766;
+  color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--kr);font-size:16px;line-height:1.6}
+main{max-width:640px;margin:0 auto;padding:28px 18px 64px}
+h1{font-size:1.45rem;font-weight:700;margin:0 0 4px;letter-spacing:-0.01em}
+.sub{color:var(--muted);font-size:.92rem;margin:0 0 20px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:18px}
+select,button,input,textarea{font:inherit;color:inherit}
+select{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:transparent;padding:7px 12px;cursor:pointer;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.ghost{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 12px;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,.board:focus-visible{outline:3px solid var(--marker);outline-offset:2px}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px 20px 20px}
+.meta{display:flex;justify-content:space-between;color:var(--muted);font-size:.85rem;margin-bottom:12px}
+.intent{font-size:1.05rem;font-weight:500;margin:0 0 14px}
+.intent small{display:block;color:var(--muted);font-weight:400;font-size:.82rem;margin-bottom:2px}
+.said{background:var(--mine-bg);border-left:4px solid var(--mine);border-radius:4px 10px 10px 4px;padding:12px 14px;margin-bottom:16px}
+.said small{display:block;color:var(--mine);font-size:.8rem;font-weight:500;margin-bottom:2px}
+.said p{margin:0;font-family:var(--en);font-size:1.12rem;line-height:1.5}
+
+.board{position:relative;background:var(--board);color:var(--chalk);border-radius:10px;padding:20px 18px;min-height:150px;cursor:pointer;
+  box-shadow:inset 0 0 0 6px color-mix(in srgb,var(--board) 70%,#000 30%)}
+.board .cover{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:110px;text-align:center;gap:6px}
+.board .cover strong{font-size:1.05rem;font-weight:500}
+.board .cover span{color:var(--chalk-dim);font-size:.86rem}
+.board .answer{display:none}
+.board.open{cursor:default}
+.board.open .cover{display:none}
+.board.open .answer{display:block;animation:wipe .35s ease-out}
+@keyframes wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@media (prefers-reduced-motion:reduce){.board.open .answer{animation:none}}
+.answer ul{list-style:none;margin:0 0 12px;padding:0}
+.answer li{font-family:var(--en);font-size:1.2rem;line-height:1.45;padding:4px 0}
+.answer li + li{border-top:1px dashed color-mix(in srgb,var(--chalk) 30%,transparent)}
+.why{color:var(--chalk-dim);font-size:.92rem;margin:0}
+.why b{color:var(--marker);font-weight:500}
+.blank{font:inherit;color:transparent;background:color-mix(in srgb,var(--marker) 20%,transparent);border:0;border-bottom:2px dashed var(--marker);border-radius:3px;padding:0 4px;margin:0 1px;cursor:pointer;user-select:none;line-height:inherit}
+.blank:hover{background:color-mix(in srgb,var(--marker) 32%,transparent)}
+.blank.shown{color:var(--marker);background:transparent;border-bottom-style:solid;cursor:default;user-select:auto}
+.speak-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.chalkbtn{background:transparent;border:1px solid color-mix(in srgb,var(--chalk) 45%,transparent);color:var(--chalk);border-radius:8px;padding:6px 12px;cursor:pointer;font-size:.9rem}
+
+.try{margin:14px 0 0;display:flex;flex-direction:column;gap:8px}
+.mic{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 14px;cursor:pointer}
+.mic .dot{width:10px;height:10px;border-radius:50%;background:var(--muted)}
+.mic[data-on="true"] .dot{background:#D64545;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.mic[data-on="true"] .dot{animation:none}}
+.heard{font-family:var(--en);font-size:1.02rem;color:var(--ink);min-height:1.5em;margin:0}
+.heard:empty::before{content:attr(data-empty);font-family:var(--kr);color:var(--muted);font-size:.88rem}
+
+.judge{display:none;gap:8px;margin-top:16px}
+.judge.show{display:flex}
+.judge button{flex:1;border-radius:10px;padding:11px;cursor:pointer;font-weight:500;border:1.5px solid}
+.judge .ok{border-color:var(--ok);color:var(--ok);background:transparent}
+.judge .again{border-color:var(--again);color:var(--again);background:transparent}
+.judge button[aria-pressed="true"].ok{background:var(--ok);color:var(--surface)}
+.judge button[aria-pressed="true"].again{background:var(--again);color:var(--surface)}
+
+.nav{display:flex;justify-content:space-between;align-items:center;margin-top:16px}
+.nav .count{color:var(--muted);font-size:.9rem}
+.tag{display:inline-block;font-size:.78rem;border-radius:999px;padding:1px 9px;border:1px solid var(--line)}
+.tag.ok{border-color:var(--ok);color:var(--ok)} .tag.again{border-color:var(--again);color:var(--again)}
+
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:14px;padding:28px 20px;text-align:center;color:var(--muted)}
+
+details.add{margin-top:36px;border-top:1px solid var(--line);padding-top:18px}
+details.add summary{cursor:pointer;font-weight:500}
+.form{display:grid;gap:10px;margin-top:14px}
+.form label{display:grid;gap:4px;font-size:.88rem;color:var(--muted)}
+.form input,.form textarea{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--ink)}
+.form textarea{min-height:64px;resize:vertical}
+.primary{background:var(--ink);color:var(--paper);border:0;border-radius:10px;padding:10px 16px;cursor:pointer;font-weight:500;justify-self:start}
+.note{font-size:.85rem;color:var(--muted);margin:0}
+.del{border:0;background:transparent;color:var(--muted);font-size:.8rem;cursor:pointer;text-decoration:underline}
+kbd{font-family:inherit;font-size:.78rem;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px}
+.hint{font-size:.82rem;color:var(--muted);margin-top:14px}
+</style>
+</head>
+<body>
+<main>
+  <h1>SaeNal의 말해보기 카드</h1>
+  <p class="sub">내가 한 말을 보고, 더 자연스러운 표현을 먼저 소리 내어 말한 뒤 칠판을 열어 확인해요.</p>
+
+  <div class="controls">
+    <select id="session" aria-label="수업 선택"><option value="all">모든 수업</option></select>
+    <div class="seg" role="group" aria-label="보기">
+      <button id="fAll" aria-pressed="true">전체</button>
+      <button id="fAgain" aria-pressed="false">다시 볼 카드</button>
+      <button id="fNew" aria-pressed="false">아직 안 한 카드</button>
+    </div>
+    <button class="ghost" id="shuffle">섞기</button>
+  </div>
+
+  <div id="stage"><div class="empty" id="status">카드를 불러오는 중…</div></div>
+
+  <p class="hint"><kbd>Space</kbd> 정답 보기 → 빈칸 하나씩 확인 · <kbd>←</kbd> <kbd>→</kbd> 이동 · <kbd>1</kbd> 말할 수 있었어요 · <kbd>2</kbd> 다시 볼게요</p>
+
+  <details class="add" id="addBox">
+    <summary>새 카드 추가하기</summary>
+    <div class="form">
+      <label>수업일<input id="nDate" type="date"></label>
+      <label>하고 싶었던 말 (한국어)<input id="nIntent" placeholder="예: 배달시켜 먹었어요"></label>
+      <label>내가 한 말<textarea id="nSaid" placeholder="I ate delivery food."></textarea></label>
+      <label>더 자연스러운 표현 (여러 개면 한 줄에 하나씩)<textarea id="nBetter" placeholder="We ordered it for delivery."></textarea></label>
+      <label>이유<textarea id="nWhy" placeholder="배달시키다 = order (for delivery)"></textarea></label>
+      <button class="primary" id="nSave">카드 저장</button>
+      <p class="note" id="nMsg" role="status"></p>
+    </div>
+  </details>
+</main>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const PKEY = "saenal-cambly-progress";
+  let progress = {};
+  try { progress = JSON.parse(localStorage.getItem(PKEY) || "{}") || {}; } catch(e) { progress = {}; }
+  const saveProgress = () => { try { localStorage.setItem(PKEY, JSON.stringify(progress)); } catch(e) {} };
+
+  let cards = [], view = [], idx = 0, filter = "all", sessionSel = "all", shuffled = false, order = null;
+  let db = null, tts = null, dict = null, canWrite = true;
+  let heardText = "", listening = false;
+
+  $("nDate").value = new Date().toISOString().slice(0,10);
+
+  function fmtDate(s){ const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s||""); return m ? `${m[1]}.${m[2]}.${m[3]}` : (s||""); }
+
+  function rebuildSessions(){
+    const sel = $("session"); const cur = sel.value;
+    const sessions = [...new Set(cards.map(c => c.session))].sort().reverse();
+    sel.textContent = "";
+    const all = document.createElement("option"); all.value = "all"; all.textContent = `모든 수업 (${cards.length})`; sel.appendChild(all);
+    sessions.forEach(s => { const o = document.createElement("option"); o.value = s; o.textContent = `${fmtDate(s)} (${cards.filter(c=>c.session===s).length})`; sel.appendChild(o); });
+    sel.value = sessions.includes(cur) || cur === "all" ? cur : "all";
+    sessionSel = sel.value;
+  }
+
+  function computeView(keepId){
+    let list = cards.filter(c => sessionSel === "all" || c.session === sessionSel);
+    if (filter === "again") list = list.filter(c => progress[c.id] === "again");
+    if (filter === "new") list = list.filter(c => !progress[c.id]);
+    if (shuffled) {
+      if (!order) order = new Map(cards.map(c => [c.id, Math.random()]));
+      list = list.slice().sort((a,b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
+    }
+    view = list;
+    if (keepId) { const i = view.findIndex(c => c.id === keepId); idx = i >= 0 ? i : Math.min(idx, Math.max(0, view.length-1)); }
+    else idx = Math.min(idx, Math.max(0, view.length-1));
+  }
+
+  function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+  function render(){
+    const stage = $("stage"); stage.textContent = "";
+    stopListening();
+    heardText = "";
+    if (!view.length) {
+      const msg = cards.length
+        ? (filter === "again" ? "다시 볼 카드가 없어요. 잘하고 있어요!" : filter === "new" ? "모든 카드를 한 번씩 연습했어요." : "이 수업에는 카드가 없어요.")
+        : "아직 카드가 없어요. 아래에서 새 카드를 추가하거나, Claude에게 수업 리뷰를 보내 카드를 받아보세요.";
+      stage.appendChild(el("div","empty",msg)); return;
+    }
+    const c = view[idx];
+    const card = el("article","card");
+    const meta = el("div","meta");
+    const left = el("span",null,`${fmtDate(c.session)} 수업`);
+    const right = el("span");
+    if (progress[c.id]) { const t = el("span", "tag " + progress[c.id], progress[c.id] === "ok" ? "말할 수 있었어요" : "다시 볼 카드"); right.appendChild(t); }
+    meta.append(left, right); card.appendChild(meta);
+
+    if (c.intent) { const p = el("p","intent"); p.appendChild(el("small",null,"하고 싶었던 말")); p.appendChild(document.createTextNode(c.intent)); card.appendChild(p); }
+
+    const said = el("div","said"); said.appendChild(el("small",null,"내가 한 말")); said.appendChild(el("p",null,c.said)); card.appendChild(said);
+
+    const tryBox = el("div","try");
+    const mic = el("button","mic"); mic.type = "button"; mic.dataset.on = "false";
+    mic.appendChild(el("span","dot")); mic.appendChild(el("span",null,"먼저 말해보기"));
+    const heard = el("p","heard"); heard.dataset.empty = dict ? "마이크를 누르고 더 자연스럽게 말해보세요. 들은 문장이 여기에 보여요." : "소리 내어 말해본 뒤 칠판을 열어보세요.";
+    heard.setAttribute("aria-live","polite");
+    if (dict) tryBox.appendChild(mic);
+    tryBox.appendChild(heard);
+    card.appendChild(tryBox);
+    mic.addEventListener("click", () => toggleListen(mic, heard));
+
+    const board = el("div","board"); board.tabIndex = 0; board.setAttribute("role","button"); board.setAttribute("aria-label","칠판을 열어 자연스러운 표현 보기");
+    const cover = el("div","cover"); cover.appendChild(el("strong",null,"칠판을 눌러 정답 보기")); cover.appendChild(el("span",null,"말해본 다음에 열어요"));
+    const ans = el("div","answer");
+    const ul = el("ul"); (c.better || []).forEach(b => ul.appendChild(el("li",null,b))); ans.appendChild(ul);
+    let blanks = [];
+    if (c.why) { const w = el("p","why"); w.appendChild(el("b",null,"왜? ")); blanks = renderWhy(c.why, w); ans.appendChild(w); }
+    const row = el("div","speak-row");
+    if (blanks.length) {
+      const all = el("button","chalkbtn","빈칸 모두 보기"); all.type = "button";
+      all.addEventListener("click", e => { e.stopPropagation(); blanks.forEach(b => b._reveal()); all.remove(); });
+      row.appendChild(all);
+    }
+    if (tts) {
+      const listen = el("button","chalkbtn","🔊 들어보기"); listen.type = "button";
+      listen.addEventListener("click", e => { e.stopPropagation(); tts.speak((c.better||[]).join(" ... "), {language:"en", rate:0.9}).catch(()=>{}); });
+      row.appendChild(listen);
+    }
+    if (db && canWrite) {
+      const del = el("button","del","이 카드 삭제"); del.type = "button"; del.style.color = "var(--chalk-dim)";
+      del.addEventListener("click", async e => { e.stopPropagation(); if (!del.dataset.sure) { del.dataset.sure = "1"; del.textContent = "한 번 더 누르면 삭제돼요"; return; } try { await db.collection("cards").doc(c.id).delete(); } catch(err) { del.textContent = "삭제하지 못했어요"; } });
+      row.appendChild(del);
+    }
+    if (row.childNodes.length) ans.appendChild(row);
+    board.append(cover, ans);
+    const open = () => { if (board.classList.contains("open")) return; board.classList.add("open"); board.removeAttribute("role"); board.setAttribute("aria-label","자연스러운 표현"); judge.classList.add("show"); stopListening(); };
+    board.addEventListener("click", open);
+    board.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); open(); } });
+    card.appendChild(board);
+
+    const judge = el("div","judge");
+    const ok = el("button","ok","말할 수 있었어요"); ok.type = "button";
+    const again = el("button","again","다시 볼게요"); again.type = "button";
+    ok.setAttribute("aria-pressed", String(progress[c.id] === "ok"));
+    again.setAttribute("aria-pressed", String(progress[c.id] === "again"));
+    ok.addEventListener("click", () => mark(c.id, "ok"));
+    again.addEventListener("click", () => mark(c.id, "again"));
+    judge.append(ok, again); card.appendChild(judge);
+
+    stage.appendChild(card);
+
+    const nav = el("div","nav");
+    const prev = el("button","ghost","← 이전"); prev.type = "button"; prev.disabled = idx === 0;
+    const next = el("button","ghost","다음 →"); next.type = "button"; next.disabled = idx >= view.length - 1;
+    prev.addEventListener("click", () => go(-1)); next.addEventListener("click", () => go(1));
+    const done = view.filter(x => progress[x.id] === "ok").length;
+    nav.append(prev, el("span","count",`${idx+1} / ${view.length} · 말할 수 있었던 카드 ${done}개`), next);
+    stage.appendChild(nav);
+    stage._open = () => { if (!board.classList.contains("open")) { open(); return; } const nb = blanks.find(b => !b.classList.contains("shown")); if (nb) nb._reveal(); };
+  }
+
+  function renderWhy(text, host){
+    const out = []; const re = /\[\[(.+?)\]\]/g; let last = 0, m;
+    while ((m = re.exec(text))) {
+      if (m.index > last) host.appendChild(document.createTextNode(text.slice(last, m.index)));
+      const b = el("button","blank",m[1]); b.type = "button"; b.setAttribute("aria-label","빈칸. 눌러서 확인");
+      b._reveal = () => { if (b.classList.contains("shown")) return; b.classList.add("shown"); b.removeAttribute("aria-label"); b.disabled = true; };
+      b.addEventListener("click", e => { e.stopPropagation(); b._reveal(); });
+      host.appendChild(b); out.push(b); last = re.lastIndex;
+    }
+    if (last < text.length) host.appendChild(document.createTextNode(text.slice(last)));
+    return out;
+  }
+
+  function mark(id, v){
+    progress[id] = v; saveProgress();
+    const keep = view[idx] && view[idx].id;
+    if (filter !== "all") { computeView(); if (idx >= view.length) idx = Math.max(0, view.length-1); render(); return; }
+    if (idx < view.length - 1) { idx++; render(); } else { computeView(keep); render(); }
+  }
+  function go(d){ const n = idx + d; if (n < 0 || n >= view.length) return; idx = n; render(); }
+
+  function stopListening(){ if (dict && listening) { dict.stop().catch(()=>{}); } listening = false; }
+  function toggleListen(mic, heard){
+    if (!dict) return;
+    if (listening) { dict.stop().catch(()=>{}); return; }
+    heardText = ""; heard.textContent = "";
+    dict.start({language:"en"}).catch(err => {
+      listening = false; mic.dataset.on = "false";
+      if (err && err.code === "not_granted") { mic.remove(); heard.dataset.empty = "마이크 사용이 꺼져 있어요. 소리 내어 말해본 뒤 칠판을 열어보세요."; }
+    });
+    listening = true; mic.dataset.on = "true"; mic.lastChild.textContent = "그만 듣기";
+    const offP = dict.onPartial(({text}) => { heard.textContent = (heardText + " " + text).trim(); });
+    const offF = dict.onFinal(({text}) => { heardText = (heardText + " " + text).trim(); heard.textContent = heardText; });
+    const offS = dict.onState(({state}) => {
+      if (state === "idle") { listening = false; mic.dataset.on = "false"; mic.lastChild.textContent = "다시 말해보기"; offP(); offF(); offS(); }
+    });
+  }
+
+  document.addEventListener("keydown", e => {
+    if (e.target.closest && e.target.closest("input,textarea,select,details")) return;
+    if (e.key === "ArrowRight") go(1);
+    else if (e.key === "ArrowLeft") go(-1);
+    else if (e.key === " ") { const s = $("stage"); if (s._open) { e.preventDefault(); s._open(); } }
+    else if (e.key === "1" && view[idx]) mark(view[idx].id, "ok");
+    else if (e.key === "2" && view[idx]) mark(view[idx].id, "again");
+  });
+
+  function setFilter(f){ filter = f; ["fAll","fAgain","fNew"].forEach(id => $(id).setAttribute("aria-pressed", String((id==="fAll"&&f==="all")||(id==="fAgain"&&f==="again")||(id==="fNew"&&f==="new")))); idx = 0; computeView(); render(); }
+  $("fAll").onclick = () => setFilter("all");
+  $("fAgain").onclick = () => setFilter("again");
+  $("fNew").onclick = () => setFilter("new");
+  $("session").onchange = e => { sessionSel = e.target.value; idx = 0; computeView(); render(); };
+  $("shuffle").onclick = () => { shuffled = !shuffled; order = null; $("shuffle").textContent = shuffled ? "순서대로" : "섞기"; idx = 0; computeView(); render(); };
+
+  $("nSave").onclick = async () => {
+    const msg = $("nMsg");
+    if (!db) { msg.textContent = "claude.ai에서 열었을 때만 카드를 저장할 수 있어요."; return; }
+    const said = $("nSaid").value.trim(), better = $("nBetter").value.split("\n").map(s=>s.trim()).filter(Boolean);
+    if (!said || !better.length) { msg.textContent = "‘내가 한 말’과 ‘더 자연스러운 표현’을 채워주세요."; return; }
+    const session = $("nDate").value || new Date().toISOString().slice(0,10);
+    const same = cards.filter(c => c.session === session);
+    const orderNo = same.reduce((m,c) => Math.max(m, c.order||0), 0) + 1;
+    const id = "s" + session.replace(/-/g,"") + "-" + String(orderNo).padStart(2,"0") + "-" + Math.random().toString(36).slice(2,6);
+    try {
+      await db.collection("cards").doc(id).set({ session, order: orderNo, intent: $("nIntent").value.trim(), said, better, why: $("nWhy").value.trim(), source: "me" });
+      ["nIntent","nSaid","nBetter","nWhy"].forEach(k => $(k).value = "");
+      msg.textContent = "카드를 저장했어요.";
+    } catch(err) { msg.textContent = "저장하지 못했어요. 이 카드를 편집할 권한이 있는지 확인해주세요."; }
+  };
+
+  function normalize(list){
+    return list.map(x => ({ id: String(x.id||""), session: String(x.session||""), order: Number(x.order)||0,
+      intent: typeof x.intent === "string" ? x.intent : "", said: String(x.said||""),
+      better: Array.isArray(x.better) ? x.better.map(String) : (x.better ? [String(x.better)] : []),
+      why: typeof x.why === "string" ? x.why : "" }))
+      .sort((a,b) => a.session === b.session ? a.order - b.order : (a.session < b.session ? 1 : -1));
+  }
+  function webTts(){
+    if (!("speechSynthesis" in window)) return null;
+    return { speak(text, opts){ return new Promise((res, rej) => { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; u.rate = (opts && opts.rate) || 1; u.onend = () => res({playedMs:0}); u.onerror = rej; speechSynthesis.speak(u); } catch(e) { rej(e); } }); } };
+  }
+  function webDictation(){
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return null;
+    let rec = null; const h = {p:new Set(), f:new Set(), s:new Set()};
+    const on = set => fn => { set.add(fn); return () => set.delete(fn); };
+    return {
+      start(){ return new Promise((res, rej) => {
+        rec = new SR(); rec.lang = "en-US"; rec.interimResults = true; rec.continuous = true;
+        rec.onresult = e => { let interim = ""; for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) h.f.forEach(fn => fn({text: r[0].transcript.trim()})); else interim += r[0].transcript; } h.p.forEach(fn => fn({text: interim.trim()})); };
+        rec.onerror = e => { if (e.error === "not-allowed" || e.error === "service-not-allowed") rej({code:"not_granted"}); };
+        rec.onend = () => h.s.forEach(fn => fn({state:"idle"}));
+        rec.onstart = () => { h.s.forEach(fn => fn({state:"listening"})); res(); };
+        try { rec.start(); } catch(err) { rej(err); }
+      }); },
+      stop(){ try { rec && rec.stop(); } catch(e) {} return Promise.resolve(); },
+      onPartial: on(h.p), onFinal: on(h.f), onState: on(h.s)
+    };
+  }
+  function bootStatic(){
+    canWrite = false; $("addBox").hidden = true;
+    tts = webTts(); dict = webDictation();
+    fetch("cards.json", {cache:"no-cache"}).then(r => { if (!r.ok) throw 0; return r.json(); })
+      .then(list => { cards = normalize(Array.isArray(list) ? list : []); rebuildSessions(); computeView(); render(); })
+      .catch(() => { $("status").textContent = "카드를 불러오지 못했어요. 페이지를 새로 열어주세요."; });
+  }
+
+  function boot(){
+    if (!window.claude || !window.claude.use) { bootStatic(); return; }
+    window.claude.use("tts").then(t => { tts = t; if (view.length) render(); }).catch(()=>{});
+    window.claude.use("dictation").then(d => { dict = d; if (view.length) render(); }).catch(()=>{});
+    window.claude.use("user").then(async u => { if (!u) return; try { const w = await u.can("data.write"); if (w === false) { canWrite = false; $("addBox").hidden = true; } } catch(e){} }).catch(()=>{});
+    const timer = setTimeout(() => { if (!cards.length) $("status").textContent = "카드를 불러오지 못했어요. 페이지를 새로 열어주세요."; }, 10000);
+    window.claude.use("db").then(d => {
+      db = d;
+      if (!db) { clearTimeout(timer); $("status").textContent = "카드를 불러오려면 claude.ai에 로그인한 상태로 열어주세요."; return; }
+      db.collection("cards").onSnapshot(snap => {
+        clearTimeout(timer);
+        const keep = view[idx] && view[idx].id;
+        cards = normalize(snap.docs.map(s => Object.assign({}, s.data() || {}, {id: s.id})));
+        rebuildSessions(); computeView(keep); render();
+      }, () => { clearTimeout(timer); $("status").textContent = "카드를 불러오지 못했어요. 페이지를 새로 열어주세요."; });
+    }).catch(() => { clearTimeout(timer); $("status").textContent = "카드를 불러오지 못했어요."; });
+  }
+  boot();
+})();
+</script>
+</body>
+</html>
