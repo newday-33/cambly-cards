@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cambly Chunk</title>
-<meta name="claude:search" content="Cambly Chunk: 영어 회화용 덩어리(청크) 플래시카드. 상황별로 묶인 카드에서 한국어 문장을 보고 원어민이 쓰는 동사 중심 표현을 먼저 말해본 뒤, 칠판을 열어 빈칸을 하나씩 눌러 확인한다. 예전에 직역했던 문장과 비교할 수 있다. 구동사 카드, 표현 노트.">
+<meta name="claude:search" content="Cambly Chunk: 영어 회화용 덩어리(청크) 플래시카드와 빈칸 고르기 게임. 상황별로 묶인 카드에서 한국어 문장을 보고 원어민이 쓰는 동사 중심 표현을 먼저 말해본 뒤, 칠판을 열어 빈칸을 하나씩 눌러 확인한다. 예전에 직역했던 문장과 비교할 수 있다. 구동사 카드, 표현 노트.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
@@ -98,6 +98,43 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   <div id="stage"><div class="empty" id="status">카드를 불러오는 중…</div></div>
   <p class="hint"><kbd>Space</kbd> 칠판 열기 → 빈칸 하나씩 · 좌우로 쓸어 넘기기 또는 <kbd>←</kbd> <kbd>→</kbd> 이동 · <kbd>1</kbd> 말할 수 있었어요 · <kbd>2</kbd> 다시 볼게요</p>
 
+
+  <style>
+  .game{margin-top:40px;border-top:1px solid var(--line);padding-top:24px}
+  .game h2{font-size:1.25rem;margin:0 0 2px}
+  .gsub{color:var(--muted);font-size:.9rem;margin:0 0 14px}
+  .gcard{background:var(--board);color:var(--chalk);border-radius:14px;padding:20px 18px;box-shadow:inset 0 0 0 6px color-mix(in srgb,var(--board) 70%,#000 30%)}
+  .gstat{display:flex;justify-content:space-between;gap:8px;color:var(--chalk-dim);font-size:.85rem;margin-bottom:10px}
+  .gbar{height:4px;border-radius:2px;background:color-mix(in srgb,var(--chalk) 18%,transparent);margin-bottom:14px;overflow:hidden}
+  .gbar i{display:block;height:100%;background:var(--marker);transition:width .3s}
+  .gko{color:var(--chalk-dim);font-size:.95rem;margin:0 0 8px}
+  .gsen{font-family:var(--en);font-size:1.25rem;line-height:1.5;margin:0 0 16px}
+  .gap{display:inline-block;min-width:4.5em;border-bottom:2px dashed var(--marker);margin:0 2px}
+  .gap.right{color:var(--marker);border-bottom-style:solid;min-width:0}
+  .gap.wrong{color:#F2A0A0;border-bottom-color:#F2A0A0;border-bottom-style:solid;min-width:0}
+  .gopts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  @media (max-width:380px){.gopts{grid-template-columns:minmax(0,1fr)}}
+  .gopt{font-family:var(--en);font-size:1.02rem;text-align:left;background:color-mix(in srgb,#000 16%,transparent);color:var(--chalk);border:1.5px solid color-mix(in srgb,var(--chalk) 30%,transparent);border-radius:10px;padding:10px 12px;cursor:pointer;min-height:48px}
+  .gopt:hover:not(:disabled){border-color:var(--marker)}
+  .gopt.right{border-color:#6CC59B;background:color-mix(in srgb,#6CC59B 22%,transparent)}
+  .gopt.wrong{border-color:#F2A0A0;background:color-mix(in srgb,#F2A0A0 18%,transparent)}
+  .gopt:disabled{cursor:default}
+  .gfb{margin:14px 0 0;font-size:.95rem;min-height:1.5em}
+  .gfb b{color:var(--marker);font-weight:500}
+  .gnext{margin-top:14px;background:var(--marker);color:#1E2B45;border:0;border-radius:10px;padding:10px 18px;font-weight:600;cursor:pointer;min-height:44px}
+  .gbig{font-size:2.6rem;font-weight:700;color:var(--marker);line-height:1.1;margin:4px 0}
+  .gmiss{list-style:none;padding:0;margin:14px 0 0}
+  .gmiss li{padding:8px 0;border-top:1px dashed color-mix(in srgb,var(--chalk) 25%,transparent);font-size:.92rem}
+  .gmiss span{display:block;font-family:var(--en);font-size:1rem;color:var(--chalk)}
+  .gmiss small{color:var(--chalk-dim)}
+  .grow{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .gghost{background:transparent;color:var(--chalk);border:1px solid color-mix(in srgb,var(--chalk) 45%,transparent);border-radius:10px;padding:10px 14px;cursor:pointer;min-height:44px}
+  </style>
+  <section class="game" id="game" aria-labelledby="gameTitle">
+    <h2 id="gameTitle">청크 게임</h2>
+    <p class="gsub">한국어 뜻을 보고 빈칸에 맞는 덩어리를 골라요. 한 판에 10문제예요.</p>
+    <div class="gcard" id="gbox" aria-live="polite"></div>
+  </section>
   <style>
   details.add{margin-top:36px;border-top:1px solid var(--line);padding-top:18px}
   details.add summary{cursor:pointer;font-weight:500}
@@ -150,13 +187,13 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   function merge(){
     const keep = view[idx] && view[idx].id;
     cards = base.concat(mine).map((c, i) => [c, i]).sort((a, b) => catRank(a[0].cat) - catRank(b[0].cat) || a[1] - b[1]).map(p => p[0]);
-    renderCats(); computeView(keep); render(); fillCatSelect();
+    renderCats(); computeView(keep); render(); fillCatSelect(); gameIntro();
   }
   function cats(){ const s = []; cards.forEach(c => { if (!s.includes(c.cat)) s.push(c.cat); }); return s; }
 
   function renderCats(){
     const box = $("cats"); box.textContent = "";
-    const mk = (val, label, n) => { const b = el("button","chip",label); b.type = "button"; b.appendChild(el("small",null,String(n))); b.setAttribute("aria-pressed", String(cat === val)); b.onclick = () => { cat = val; idx = 0; renderCats(); computeView(); render(); }; box.appendChild(b); };
+    const mk = (val, label, n) => { const b = el("button","chip",label); b.type = "button"; b.appendChild(el("small",null,String(n))); b.setAttribute("aria-pressed", String(cat === val)); b.onclick = () => { cat = val; idx = 0; renderCats(); computeView(); render(); gameIntro(); }; box.appendChild(b); };
     mk("all","전체",cards.length);
     cats().forEach(c => mk(c, c, cards.filter(x => x.cat === c).length));
   }
@@ -256,7 +293,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   }, {passive:true});
 
   document.addEventListener("keydown", e => {
-    if (e.target.closest && e.target.closest("input,textarea,select,details")) return;
+    if (e.target.closest && e.target.closest("input,textarea,select,details,#game")) return;
     if (e.key === "ArrowRight") go(1);
     else if (e.key === "ArrowLeft") go(-1);
     else if (e.key === " ") { const s = $("stage"); if (s._open) { e.preventDefault(); s._open(); } }
@@ -287,6 +324,94 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
       msg.textContent = "카드를 저장했어요.";
     } catch(err) { msg.textContent = "저장하지 못했어요. 편집 권한이 있는지 확인해주세요."; }
   };
+
+
+  // ---- 청크 게임 ----
+  const GKEY = "saenal-chunk-best";
+  const G = { q: [], i: 0, score: 0, streak: 0, maxStreak: 0, missed: [], active: false, best: 0 };
+  try { G.best = +localStorage.getItem(GKEY) || 0; } catch(e) {}
+  const shuffleArr = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  function parts(t){ const out = []; const re = /\[\[(.+?)\]\]/g; let last = 0, m; while ((m = re.exec(t))) { if (m.index > last) out.push({t: t.slice(last, m.index)}); out.push({b: m[1]}); last = re.lastIndex; } if (last < t.length) out.push({t: t.slice(last)}); return out; }
+  const words = s => s.trim().split(/\s+/).length;
+  function gamePool(){ const scoped = cards.filter(c => cat === "all" || c.cat === cat); return scoped.length >= 4 ? scoped : cards; }
+  function makeQ(c, allAns){
+    const exs = c.ex.filter(t => t.includes("[[")); const t = exs[Math.floor(Math.random() * exs.length)];
+    const ps = parts(t); const bi = ps.map((p, i) => p.b ? i : -1).filter(i => i >= 0); const k = bi[Math.floor(Math.random() * bi.length)];
+    const ans = ps[k].b, n = words(ans);
+    const others = shuffleArr(allAns.filter(x => x.toLowerCase() !== ans.toLowerCase())).sort((a, b) => Math.abs(words(a) - n) - Math.abs(words(b) - n));
+    const opts = shuffleArr([ans].concat(shuffleArr(others.slice(0, 12)).slice(0, 3)));
+    return { c, ps, k, ans, opts };
+  }
+  function gameStart(){
+    const pool = gamePool().filter(c => c.ex.some(t => t.includes("[[")));
+    const allAns = []; cards.forEach(c => c.ex.forEach(t => parts(t).forEach(p => { if (p.b && !allAns.includes(p.b)) allAns.push(p.b); })));
+    if (pool.length < 1 || allAns.length < 4) return;
+    G.q = shuffleArr(pool.slice()).slice(0, 10).map(c => makeQ(c, allAns));
+    Object.assign(G, { i: 0, score: 0, streak: 0, maxStreak: 0, missed: [], active: true });
+    gameQuestion();
+  }
+  function gameIntro(){
+    if (G.active) return;
+    const box = $("gbox"); box.textContent = "";
+    const pool = gamePool(); const scope = pool.length === cards.length ? "모든 묶음" : `‘${cat}’ 묶음`;
+    box.appendChild(el("p","gko",`${scope}에서 ${Math.min(10, pool.length)}문제를 뽑아요.` + (G.best ? ` 최고 기록 ${G.best}점` : "")));
+    box.appendChild(el("p","gsen","빈칸에 들어갈 덩어리를 빠르게 골라보세요."));
+    const b = el("button","gnext","게임 시작"); b.type = "button"; b.onclick = gameStart; box.appendChild(b);
+  }
+  function sentence(q, state){
+    const p = el("p","gsen");
+    q.ps.forEach((x, i) => {
+      if (i === q.k) { const g = el("span","gap" + (state ? " " + state : ""), state ? q.ans : "\u00a0"); p.appendChild(g); }
+      else p.appendChild(document.createTextNode(x.b ? x.b : x.t));
+    });
+    return p;
+  }
+  function gameQuestion(){
+    const q = G.q[G.i], box = $("gbox"); box.textContent = "";
+    const st = el("div","gstat"); st.appendChild(el("span",null,`${G.i + 1} / ${G.q.length}`)); st.appendChild(el("span",null,`점수 ${G.score}` + (G.streak > 1 ? ` · 연속 ${G.streak}` : ""))); box.appendChild(st);
+    const bar = el("div","gbar"); const fill = el("i"); fill.style.width = (G.i / G.q.length * 100) + "%"; bar.appendChild(fill); box.appendChild(bar);
+    box.appendChild(el("p","gko",q.c.ko));
+    const sen = sentence(q, ""); box.appendChild(sen);
+    const grid = el("div","gopts"); const fb = el("p","gfb");
+    q.opts.forEach(o => {
+      const b = el("button","gopt",o); b.type = "button";
+      b.onclick = () => {
+        const ok = o === q.ans;
+        grid.querySelectorAll("button").forEach(x => { x.disabled = true; if (x.textContent === q.ans) x.classList.add("right"); });
+        if (!ok) b.classList.add("wrong");
+        sen.replaceWith(sentence(q, ok ? "right" : "wrong"));
+        if (ok) { G.score++; G.streak++; G.maxStreak = Math.max(G.maxStreak, G.streak); fb.textContent = G.streak > 2 ? `정답! ${G.streak}연속이에요.` : "정답!"; }
+        else { G.streak = 0; G.missed.push(q); fb.textContent = ""; fb.appendChild(el("b",null,"정답 ")); fb.appendChild(document.createTextNode(q.ans + (q.c.note ? " · " + plain(q.c.note) : ""))); }
+        const nx = el("button","gnext", G.i < G.q.length - 1 ? "다음 문제" : "결과 보기"); nx.type = "button";
+        nx.onclick = () => { G.i++; if (G.i < G.q.length) gameQuestion(); else gameEnd(); };
+        box.appendChild(nx); nx.focus({preventScroll:true});
+      };
+      grid.appendChild(b);
+    });
+    box.append(grid, fb);
+  }
+  function gameEnd(){
+    G.active = false;
+    const box = $("gbox"); box.textContent = "";
+    const isBest = G.score > G.best; if (isBest) { G.best = G.score; try { localStorage.setItem(GKEY, String(G.best)); } catch(e) {} }
+    box.appendChild(el("p","gko", isBest ? "최고 기록이에요!" : `최고 기록 ${G.best}점`));
+    box.appendChild(el("p","gbig",`${G.score} / ${G.q.length}`));
+    const msg = G.score === G.q.length ? "완벽해요! 덩어리가 입에 붙고 있어요." : G.score >= G.q.length * 0.7 ? "좋아요! 틀린 덩어리만 다시 보면 돼요." : "괜찮아요. 틀린 카드를 위에서 한 번 더 말해보세요.";
+    box.appendChild(el("p","gfb", msg + (G.maxStreak > 2 ? ` 최고 ${G.maxStreak}연속!` : "")));
+    if (G.missed.length) {
+      const ul = el("ul","gmiss");
+      G.missed.forEach(q => { const li = el("li"); li.appendChild(el("small",null,q.c.ko)); li.appendChild(el("span",null,q.ps.map(x => x.b || x.t).join(""))); ul.appendChild(li); });
+      box.appendChild(ul);
+    }
+    const row = el("div","grow");
+    const again = el("button","gnext","한 판 더"); again.type = "button"; again.onclick = gameStart; row.appendChild(again);
+    if (G.missed.length) {
+      const mk = el("button","gghost","틀린 카드를 ‘다시 볼 카드’에 넣기"); mk.type = "button";
+      mk.onclick = () => { G.missed.forEach(q => { progress[q.c.id] = "again"; }); saveProgress(); render(); mk.textContent = "넣었어요. 위에서 ‘다시 볼 카드’를 눌러보세요"; mk.disabled = true; };
+      row.appendChild(mk);
+    }
+    box.appendChild(row);
+  }
 
   function webTts(){
     if (!("speechSynthesis" in window)) return null;
