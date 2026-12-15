@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SaeNal의 덩어리 카드</title>
-<meta name="claude:search" content="영어 회화용 덩어리(청크) 플래시카드. 상황별로 묶인 카드에서 한국어 문장을 보고 원어민이 쓰는 동사 중심 표현을 먼저 말해본 뒤, 칠판을 열어 빈칸을 하나씩 눌러 확인한다. 예전에 직역했던 문장과 비교할 수 있다. 구동사 카드, 표현 노트.">
+<title>Cambly Chunk</title>
+<meta name="claude:search" content="Cambly Chunk: 영어 회화용 덩어리(청크) 플래시카드. 상황별로 묶인 카드에서 한국어 문장을 보고 원어민이 쓰는 동사 중심 표현을 먼저 말해본 뒤, 칠판을 열어 빈칸을 하나씩 눌러 확인한다. 예전에 직역했던 문장과 비교할 수 있다. 구동사 카드, 표현 노트.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
@@ -33,7 +33,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 </head>
 <body>
 <main>
-  <h1>SaeNal의 덩어리 카드</h1>
+  <h1>Cambly Chunk</h1>
   <p class="sub">상황과 한국어 문장을 보고, 원어민이 쓰는 동사 덩어리로 먼저 말해본 다음 칠판을 열어 확인해요.</p>
 
   <style>
@@ -58,7 +58,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   </div>
 
   <style>
-  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px 20px 20px}
+  .card{touch-action:pan-y;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px 20px 20px}
   .meta{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:.84rem;margin-bottom:10px}
   .tag{display:inline-block;font-size:.78rem;border-radius:999px;padding:1px 9px;border:1px solid var(--line)}
   .tag.ok{border-color:var(--ok);color:var(--ok)} .tag.again{border-color:var(--again);color:var(--again)}
@@ -96,7 +96,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   .hint{font-size:.82rem;color:var(--muted);margin-top:14px}
   </style>
   <div id="stage"><div class="empty" id="status">카드를 불러오는 중…</div></div>
-  <p class="hint"><kbd>Space</kbd> 칠판 열기 → 빈칸 하나씩 · <kbd>←</kbd> <kbd>→</kbd> 이동 · <kbd>1</kbd> 말할 수 있었어요 · <kbd>2</kbd> 다시 볼게요</p>
+  <p class="hint"><kbd>Space</kbd> 칠판 열기 → 빈칸 하나씩 · 좌우로 쓸어 넘기기 또는 <kbd>←</kbd> <kbd>→</kbd> 이동 · <kbd>1</kbd> 말할 수 있었어요 · <kbd>2</kbd> 다시 볼게요</p>
 
   <style>
   details.add{margin-top:36px;border-top:1px solid var(--line);padding-top:18px}
@@ -245,6 +245,15 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
     render();
   }
   function go(d){ const n = idx + d; if (n < 0 || n >= view.length) return; idx = n; render(); }
+
+  let tx = null, ty = 0, tt = 0;
+  $("stage").addEventListener("touchstart", e => { if (e.touches.length !== 1) { tx = null; return; } tx = e.touches[0].clientX; ty = e.touches[0].clientY; tt = Date.now(); }, {passive:true});
+  $("stage").addEventListener("touchend", e => {
+    if (tx === null) return;
+    const t = e.changedTouches[0], dx = t.clientX - tx, dy = t.clientY - ty; tx = null;
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5 || Date.now() - tt > 800) return;
+    go(dx < 0 ? 1 : -1);
+  }, {passive:true});
 
   document.addEventListener("keydown", e => {
     if (e.target.closest && e.target.closest("input,textarea,select,details")) return;
