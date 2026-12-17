@@ -168,7 +168,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   let progress = {};
   try { progress = JSON.parse(localStorage.getItem(PKEY) || "{}") || {}; } catch(e) { progress = {}; }
   const saveProgress = () => { try { localStorage.setItem(PKEY, JSON.stringify(progress)); } catch(e) {} };
-  const CAT_ORDER = ["음식·요리","학교·수업","일·커리어","취미·미디어","감정·생각","가족·반려동물","일상·건강","설명하기","묻고 확인하기","반응·맞장구"];
+  const CAT_ORDER = ["음식·요리","학교·수업","일·커리어","취미·미디어","감정·생각","가족·반려동물","명절·문화","일상·건강","설명하기","묻고 확인하기","반응·맞장구"];
 
   let base = [], mine = [], cards = [], view = [], idx = 0;
   let cat = "all", filter = "all", shuffled = false, order = null;
