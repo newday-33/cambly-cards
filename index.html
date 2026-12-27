@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cambly Chunk</title>
-<meta name="claude:search" content="Cambly Chunk: 영어 회화용 덩어리(청크) 플래시카드와 빈칸 고르기 게임. 상황별로 묶인 카드에서 한국어 문장을 보고 원어민이 쓰는 동사 중심 표현을 먼저 말해본 뒤, 칠판을 열어 빈칸을 하나씩 눌러 확인한다. 예전에 직역했던 문장과 비교할 수 있다. 구동사 카드, 표현 노트.">
+<meta name="claude:search" content="Cambly Chunk: 영어 회화용 덩어리(청크) 플래시카드, 빈칸 고르기 게임과 단어 조각으로 덩어리를 조립하는 게임. 상황별로 묶인 카드에서 한국어 문장을 보고 원어민이 쓰는 동사 중심 표현을 먼저 말해본 뒤, 칠판을 열어 빈칸을 하나씩 눌러 확인한다. 예전에 직역했던 문장과 비교할 수 있다. 구동사 카드, 표현 노트.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
@@ -135,6 +135,26 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
     <p class="gsub">한국어 뜻을 보고 빈칸에 맞는 덩어리를 골라요. 한 판에 10문제예요.</p>
     <div class="gcard" id="gbox" aria-live="polite"></div>
   </section>
+
+  <style>
+  .slot{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center;min-width:6em;min-height:1.9em;padding:2px 4px;margin:0 2px;border-bottom:2px dashed var(--marker);vertical-align:middle}
+  .slot.right{border-bottom:2px solid #6CC59B} .slot.wrong{border-bottom:2px solid #F2A0A0}
+  .tiles{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 2px}
+  .tile{font-family:var(--en);font-size:1.02rem;background:color-mix(in srgb,#000 16%,transparent);color:var(--chalk);border:1.5px solid color-mix(in srgb,var(--chalk) 35%,transparent);border-radius:999px;padding:6px 14px;cursor:pointer;min-height:40px}
+  .tile:hover:not(:disabled){border-color:var(--marker)}
+  .tile.used{visibility:hidden}
+  .tile.placed{background:color-mix(in srgb,var(--marker) 22%,transparent);border-color:var(--marker);color:var(--chalk);padding:2px 10px;min-height:32px;font-size:1rem}
+  .slot.right .tile.placed{border-color:#6CC59B;background:color-mix(in srgb,#6CC59B 22%,transparent)}
+  .slot.wrong .tile.placed{border-color:#F2A0A0;background:color-mix(in srgb,#F2A0A0 18%,transparent)}
+  .g2row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .g2row .gnext{margin-top:0}
+  .gnext:disabled{opacity:.45;cursor:default}
+  </style>
+  <section class="game" id="game2" aria-labelledby="game2Title">
+    <h2 id="game2Title">덩어리 조립 게임</h2>
+    <p class="gsub">한국어 뜻을 보고 단어 조각을 순서대로 눌러 덩어리를 완성해요. 헷갈리게 하는 전치사가 한두 개 섞여 있어요. 한 판에 8문제예요.</p>
+    <div class="gcard" id="g2box" aria-live="polite"></div>
+  </section>
   <style>
   details.add{margin-top:36px;border-top:1px solid var(--line);padding-top:18px}
   details.add summary{cursor:pointer;font-weight:500}
@@ -187,13 +207,13 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   function merge(){
     const keep = view[idx] && view[idx].id;
     cards = base.concat(mine).map((c, i) => [c, i]).sort((a, b) => catRank(a[0].cat) - catRank(b[0].cat) || a[1] - b[1]).map(p => p[0]);
-    renderCats(); computeView(keep); render(); fillCatSelect(); gameIntro();
+    renderCats(); computeView(keep); render(); fillCatSelect(); gameIntro(); b2Intro();
   }
   function cats(){ const s = []; cards.forEach(c => { if (!s.includes(c.cat)) s.push(c.cat); }); return s; }
 
   function renderCats(){
     const box = $("cats"); box.textContent = "";
-    const mk = (val, label, n) => { const b = el("button","chip",label); b.type = "button"; b.appendChild(el("small",null,String(n))); b.setAttribute("aria-pressed", String(cat === val)); b.onclick = () => { cat = val; idx = 0; renderCats(); computeView(); render(); gameIntro(); }; box.appendChild(b); };
+    const mk = (val, label, n) => { const b = el("button","chip",label); b.type = "button"; b.appendChild(el("small",null,String(n))); b.setAttribute("aria-pressed", String(cat === val)); b.onclick = () => { cat = val; idx = 0; renderCats(); computeView(); render(); gameIntro(); b2Intro(); }; box.appendChild(b); };
     mk("all","전체",cards.length);
     cats().forEach(c => mk(c, c, cards.filter(x => x.cat === c).length));
   }
@@ -293,7 +313,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   }, {passive:true});
 
   document.addEventListener("keydown", e => {
-    if (e.target.closest && e.target.closest("input,textarea,select,details,#game")) return;
+    if (e.target.closest && e.target.closest("input,textarea,select,details,#game,#game2")) return;
     if (e.key === "ArrowRight") go(1);
     else if (e.key === "ArrowLeft") go(-1);
     else if (e.key === " ") { const s = $("stage"); if (s._open) { e.preventDefault(); s._open(); } }
@@ -408,6 +428,95 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
     if (G.missed.length) {
       const mk = el("button","gghost","틀린 카드를 ‘다시 볼 카드’에 넣기"); mk.type = "button";
       mk.onclick = () => { G.missed.forEach(q => { progress[q.c.id] = "again"; }); saveProgress(); render(); mk.textContent = "넣었어요. 위에서 ‘다시 볼 카드’를 눌러보세요"; mk.disabled = true; };
+      row.appendChild(mk);
+    }
+    box.appendChild(row);
+  }
+
+  // ---- 덩어리 조립 게임 ----
+  const B2KEY = "saenal-chunk-build-best";
+  const PARTS = ["to","up","on","with","for","in","out","off","at","about","of","into","over","down","back","by"];
+  const B = { q: [], i: 0, score: 0, missed: [], active: false, best: 0, built: [], checked: false, ok: false };
+  try { B.best = +localStorage.getItem(B2KEY) || 0; } catch(e) {}
+  function buildQ(c){
+    let best = null;
+    c.ex.forEach(t => { const ps = parts(t); ps.forEach((p, i) => { if (p.b) { const n = words(p.b); if (n >= 2 && n <= 7 && (!best || n > best.n)) best = { ps, k: i, n }; } }); });
+    if (!best) return null;
+    const ans = best.ps[best.k].b.trim().split(/\s+/);
+    const low = ans.map(w => w.toLowerCase().replace(/[^a-z']/g, ""));
+    const extra = shuffleArr(PARTS.filter(w => !low.includes(w))).slice(0, ans.length >= 4 ? 2 : 1);
+    let tiles = ans.concat(extra).map((w, id) => ({ w, id }));
+    for (let n = 0; n < 5; n++) { shuffleArr(tiles); if (tiles.slice(0, ans.length).map(t => t.w).join(" ") !== ans.join(" ")) break; }
+    return { c, ps: best.ps, k: best.k, ans, tiles };
+  }
+  function b2Pool(){ return gamePool().map(buildQ).filter(Boolean); }
+  function b2Intro(){
+    if (B.active) return;
+    const box = $("g2box"); box.textContent = "";
+    const pool = b2Pool(); const scoped = gamePool().length !== cards.length;
+    box.appendChild(el("p","gko",`${scoped ? `‘${cat}’ 묶음` : "모든 묶음"}에서 ${Math.min(8, pool.length)}문제를 뽑아요.` + (B.best ? ` 최고 기록 ${B.best}점` : "")));
+    box.appendChild(el("p","gsen","보기 없이 덩어리를 직접 조립해 보세요."));
+    const b = el("button","gnext","게임 시작"); b.type = "button"; b.disabled = !pool.length; b.onclick = b2Start; box.appendChild(b);
+  }
+  function b2Start(){
+    const pool = b2Pool(); if (!pool.length) return;
+    B.q = shuffleArr(pool).slice(0, 8);
+    Object.assign(B, { i: 0, score: 0, missed: [], active: true, built: [], checked: false, ok: false });
+    b2Question();
+  }
+  function b2Question(){
+    const q = B.q[B.i], box = $("g2box"); box.textContent = "";
+    const st = el("div","gstat"); st.appendChild(el("span",null,`${B.i + 1} / ${B.q.length}`)); st.appendChild(el("span",null,`점수 ${B.score}`)); box.appendChild(st);
+    const bar = el("div","gbar"); const fill = el("i"); fill.style.width = (B.i / B.q.length * 100) + "%"; bar.appendChild(fill); box.appendChild(bar);
+    box.appendChild(el("p","gko",q.c.ko));
+    const sen = el("p","gsen");
+    q.ps.forEach((x, i) => {
+      if (i !== q.k) { sen.appendChild(document.createTextNode(x.b ? x.b : x.t)); return; }
+      const slot = el("span","slot" + (B.checked ? (B.ok ? " right" : " wrong") : ""));
+      B.built.forEach((t, bi) => { const b = el("button","tile placed",t.w); b.type = "button"; b.disabled = B.checked; b.setAttribute("aria-label", t.w + " 빼기"); b.onclick = () => { B.built.splice(bi, 1); b2Question(); }; slot.appendChild(b); });
+      if (!B.built.length) slot.appendChild(document.createTextNode("\u00a0"));
+      sen.appendChild(slot);
+    });
+    box.appendChild(sen);
+    const pool = el("div","tiles");
+    q.tiles.forEach(t => { const used = B.built.includes(t); const b = el("button","tile" + (used ? " used" : ""),t.w); b.type = "button"; b.disabled = used || B.checked; b.onclick = () => { B.built.push(t); b2Question(); }; pool.appendChild(b); });
+    box.appendChild(pool);
+    const fb = el("p","gfb");
+    const row = el("div","g2row");
+    if (!B.checked) {
+      const clr = el("button","gghost","다시 놓기"); clr.type = "button"; clr.disabled = !B.built.length; clr.onclick = () => { B.built = []; b2Question(); };
+      const chk = el("button","gnext","확인"); chk.type = "button"; chk.disabled = !B.built.length;
+      chk.onclick = () => {
+        B.ok = B.built.map(t => t.w.toLowerCase()).join(" ") === q.ans.join(" ").toLowerCase();
+        B.checked = true; if (B.ok) B.score++; else B.missed.push(q); b2Question();
+      };
+      row.append(clr, chk);
+    } else {
+      if (B.ok) fb.textContent = "정답!";
+      else { fb.appendChild(el("b",null,"정답 ")); fb.appendChild(document.createTextNode(q.ans.join(" ") + (q.c.note ? " · " + plain(q.c.note) : ""))); }
+      const nx = el("button","gnext", B.i < B.q.length - 1 ? "다음 문제" : "결과 보기"); nx.type = "button";
+      nx.onclick = () => { B.i++; B.built = []; B.checked = false; if (B.i < B.q.length) b2Question(); else b2End(); };
+      row.appendChild(nx); setTimeout(() => nx.focus({preventScroll:true}), 0);
+    }
+    box.append(fb, row);
+  }
+  function b2End(){
+    B.active = false;
+    const box = $("g2box"); box.textContent = "";
+    const isBest = B.score > B.best; if (isBest) { B.best = B.score; try { localStorage.setItem(B2KEY, String(B.best)); } catch(e) {} }
+    box.appendChild(el("p","gko", isBest ? "최고 기록이에요!" : `최고 기록 ${B.best}점`));
+    box.appendChild(el("p","gbig",`${B.score} / ${B.q.length}`));
+    box.appendChild(el("p","gfb", B.score === B.q.length ? "완벽해요! 덩어리를 통째로 조립할 수 있어요." : B.score >= B.q.length * 0.6 ? "좋아요! 틀린 덩어리만 다시 소리 내어 말해보세요." : "괜찮아요. 단어 순서가 헷갈린 덩어리를 카드로 다시 연습해요."));
+    if (B.missed.length) {
+      const ul = el("ul","gmiss");
+      B.missed.forEach(q => { const li = el("li"); li.appendChild(el("small",null,q.c.ko)); li.appendChild(el("span",null,q.ps.map(x => x.b || x.t).join(""))); ul.appendChild(li); });
+      box.appendChild(ul);
+    }
+    const row = el("div","grow");
+    const again = el("button","gnext","한 판 더"); again.type = "button"; again.onclick = b2Start; row.appendChild(again);
+    if (B.missed.length) {
+      const mk = el("button","gghost","틀린 카드를 ‘다시 볼 카드’에 넣기"); mk.type = "button";
+      mk.onclick = () => { B.missed.forEach(q => { progress[q.c.id] = "again"; }); saveProgress(); render(); mk.textContent = "넣었어요. 위에서 ‘다시 볼 카드’를 눌러보세요"; mk.disabled = true; };
       row.appendChild(mk);
     }
     box.appendChild(row);
