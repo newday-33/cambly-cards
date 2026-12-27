@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cambly Chunk</title>
-<meta name="claude:search" content="Cambly Chunk: 영어 회화용 덩어리(청크) 플래시카드, 빈칸 고르기 게임과 단어 조각으로 덩어리를 조립하는 게임. 상황별로 묶인 카드에서 한국어 문장을 보고 원어민이 쓰는 동사 중심 표현을 먼저 말해본 뒤, 칠판을 열어 빈칸을 하나씩 눌러 확인한다. 예전에 직역했던 문장과 비교할 수 있다. 구동사 카드, 표현 노트.">
+<meta name="claude:search" content="Cambly Chunk: 영어 회화용 덩어리(청크) 플래시카드, 빈칸 고르기 게임과 덩어리를 직접 타이핑하는 게임. 상황별로 묶인 카드에서 한국어 문장을 보고 원어민이 쓰는 동사 중심 표현을 먼저 말해본 뒤, 칠판을 열어 빈칸을 하나씩 눌러 확인한다. 예전에 직역했던 문장과 비교할 수 있다. 구동사 카드, 표현 노트.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
@@ -137,22 +137,21 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   </section>
 
   <style>
-  .slot{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center;min-width:6em;min-height:1.9em;padding:2px 4px;margin:0 2px;border-bottom:2px dashed var(--marker);vertical-align:middle}
-  .slot.right{border-bottom:2px solid #6CC59B} .slot.wrong{border-bottom:2px solid #F2A0A0}
-  .tiles{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 2px}
-  .tile{font-family:var(--en);font-size:1.02rem;background:color-mix(in srgb,#000 16%,transparent);color:var(--chalk);border:1.5px solid color-mix(in srgb,var(--chalk) 35%,transparent);border-radius:999px;padding:6px 14px;cursor:pointer;min-height:40px}
-  .tile:hover:not(:disabled){border-color:var(--marker)}
-  .tile.used{visibility:hidden}
-  .tile.placed{background:color-mix(in srgb,var(--marker) 22%,transparent);border-color:var(--marker);color:var(--chalk);padding:2px 10px;min-height:32px;font-size:1rem}
-  .slot.right .tile.placed{border-color:#6CC59B;background:color-mix(in srgb,#6CC59B 22%,transparent)}
-  .slot.wrong .tile.placed{border-color:#F2A0A0;background:color-mix(in srgb,#F2A0A0 18%,transparent)}
+  .slot{display:inline-block;min-width:6em;padding:0 4px;margin:0 2px;border-bottom:2px dashed var(--marker);color:var(--marker)}
+  .slot.right{border-bottom:2px solid #6CC59B;color:#9BE0BE} .slot.wrong{border-bottom:2px solid #F2A0A0;color:#F2A0A0}
+  .ginput{width:100%;font-family:var(--en);font-size:17px;background:color-mix(in srgb,#000 22%,transparent);color:var(--chalk);border:1.5px solid color-mix(in srgb,var(--chalk) 40%,transparent);border-radius:10px;padding:11px 12px;min-height:46px}
+  .ginput:focus{outline:none;border-color:var(--marker)}
+  .ginput::placeholder{color:var(--chalk-dim)}
+  .ghint{font-family:var(--en);color:var(--marker);letter-spacing:.04em;margin:8px 0 0;min-height:1.4em}
+  .gmine{color:var(--chalk-dim);font-size:.9rem;margin:6px 0 0}
+  .gmine span{font-family:var(--en);color:#F2A0A0}
   .g2row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
   .g2row .gnext{margin-top:0}
   .gnext:disabled{opacity:.45;cursor:default}
   </style>
   <section class="game" id="game2" aria-labelledby="game2Title">
-    <h2 id="game2Title">덩어리 조립 게임</h2>
-    <p class="gsub">한국어 뜻을 보고 단어 조각을 순서대로 눌러 덩어리를 완성해요. 헷갈리게 하는 전치사가 한두 개 섞여 있어요. 한 판에 8문제예요.</p>
+    <h2 id="game2Title">덩어리 타이핑 게임</h2>
+    <p class="gsub">한국어 뜻을 보고 빈칸에 들어갈 덩어리를 직접 타이핑해요. 막히면 첫 글자 힌트를 볼 수 있어요. 한 판에 8문제예요.</p>
     <div class="gcard" id="g2box" aria-live="polite"></div>
   </section>
   <style>
@@ -433,21 +432,29 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
     box.appendChild(row);
   }
 
-  // ---- 덩어리 조립 게임 ----
-  const B2KEY = "saenal-chunk-build-best";
-  const PARTS = ["to","up","on","with","for","in","out","off","at","about","of","into","over","down","back","by"];
-  const B = { q: [], i: 0, score: 0, missed: [], active: false, best: 0, built: [], checked: false, ok: false };
+  // ---- 덩어리 타이핑 게임 ----
+  const B2KEY = "saenal-chunk-type-best";
+  const B = { q: [], i: 0, score: 0, missed: [], active: false, best: 0, checked: false, ok: false, close: false, typed: "", hint: false };
   try { B.best = +localStorage.getItem(B2KEY) || 0; } catch(e) {}
+  const normA = t => String(t).toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/[^a-z0-9' ]+/g, " ").replace(/\s+/g, " ").trim();
+  const expand = t => normA(t).replace(/n't\b/g, " not").replace(/'m\b/g, " am").replace(/'re\b/g, " are").replace(/'s\b/g, " is").replace(/'ve\b/g, " have").replace(/'ll\b/g, " will").replace(/'d\b/g, " would").replace(/\bcan not\b/g, "cannot").replace(/\s+/g, " ").trim();
+  function dlev(a, b){ const m = a.length, n = b.length; const d = Array.from({length: m + 1}, (_, i) => [i].concat(Array(n).fill(0))); for (let j = 0; j <= n; j++) d[0][j] = j; for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) { const c = a[i - 1] === b[j - 1] ? 0 : 1; d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + c); if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1); } return d[m][n]; }
+  function grade(typed, ans){
+    const a = normA(typed), b = normA(ans);
+    if (!a) return "wrong";
+    if (a === b || expand(typed) === expand(ans)) return "right";
+    const wa = expand(typed).split(" "), wb = expand(ans).split(" ");
+    if (wa.length !== wb.length) return "wrong";
+    const diff = wb.map((w, i) => [wa[i], w]).filter(([x, y]) => x !== y);
+    if (diff.length !== 1) return "wrong";
+    const [x, y] = diff[0];
+    return y.length >= 4 && dlev(x, y) <= (y.length >= 8 ? 2 : 1) ? "close" : "wrong";
+  }
+  const hintOf = ans => ans.split(/\s+/).map(w => w.replace(/[A-Za-z]/g, (ch, i) => i === 0 ? ch : "_")).join("  ");
   function buildQ(c){
     let best = null;
-    c.ex.forEach(t => { const ps = parts(t); ps.forEach((p, i) => { if (p.b) { const n = words(p.b); if (n >= 2 && n <= 7 && (!best || n > best.n)) best = { ps, k: i, n }; } }); });
-    if (!best) return null;
-    const ans = best.ps[best.k].b.trim().split(/\s+/);
-    const low = ans.map(w => w.toLowerCase().replace(/[^a-z']/g, ""));
-    const extra = shuffleArr(PARTS.filter(w => !low.includes(w))).slice(0, ans.length >= 4 ? 2 : 1);
-    let tiles = ans.concat(extra).map((w, id) => ({ w, id }));
-    for (let n = 0; n < 5; n++) { shuffleArr(tiles); if (tiles.slice(0, ans.length).map(t => t.w).join(" ") !== ans.join(" ")) break; }
-    return { c, ps: best.ps, k: best.k, ans, tiles };
+    c.ex.forEach(t => { const ps = parts(t); ps.forEach((p, i) => { if (p.b) { const n = words(p.b); if (n <= 7 && (!best || n > best.n)) best = { ps, k: i, n }; } }); });
+    return best ? { c, ps: best.ps, k: best.k, ans: best.ps[best.k].b.trim() } : null;
   }
   function b2Pool(){ return gamePool().map(buildQ).filter(Boolean); }
   function b2Intro(){
@@ -455,16 +462,16 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
     const box = $("g2box"); box.textContent = "";
     const pool = b2Pool(); const scoped = gamePool().length !== cards.length;
     box.appendChild(el("p","gko",`${scoped ? `‘${cat}’ 묶음` : "모든 묶음"}에서 ${Math.min(8, pool.length)}문제를 뽑아요.` + (B.best ? ` 최고 기록 ${B.best}점` : "")));
-    box.appendChild(el("p","gsen","보기 없이 덩어리를 직접 조립해 보세요."));
+    box.appendChild(el("p","gsen","보기 없이 덩어리를 직접 써 보세요."));
     const b = el("button","gnext","게임 시작"); b.type = "button"; b.disabled = !pool.length; b.onclick = b2Start; box.appendChild(b);
   }
   function b2Start(){
     const pool = b2Pool(); if (!pool.length) return;
     B.q = shuffleArr(pool).slice(0, 8);
-    Object.assign(B, { i: 0, score: 0, missed: [], active: true, built: [], checked: false, ok: false });
-    b2Question();
+    Object.assign(B, { i: 0, score: 0, missed: [], active: true, checked: false, ok: false, close: false, typed: "", hint: false });
+    b2Question(true);
   }
-  function b2Question(){
+  function b2Question(focus){
     const q = B.q[B.i], box = $("g2box"); box.textContent = "";
     const st = el("div","gstat"); st.appendChild(el("span",null,`${B.i + 1} / ${B.q.length}`)); st.appendChild(el("span",null,`점수 ${B.score}`)); box.appendChild(st);
     const bar = el("div","gbar"); const fill = el("i"); fill.style.width = (B.i / B.q.length * 100) + "%"; bar.appendChild(fill); box.appendChild(bar);
@@ -472,30 +479,35 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
     const sen = el("p","gsen");
     q.ps.forEach((x, i) => {
       if (i !== q.k) { sen.appendChild(document.createTextNode(x.b ? x.b : x.t)); return; }
-      const slot = el("span","slot" + (B.checked ? (B.ok ? " right" : " wrong") : ""));
-      B.built.forEach((t, bi) => { const b = el("button","tile placed",t.w); b.type = "button"; b.disabled = B.checked; b.setAttribute("aria-label", t.w + " 빼기"); b.onclick = () => { B.built.splice(bi, 1); b2Question(); }; slot.appendChild(b); });
-      if (!B.built.length) slot.appendChild(document.createTextNode("\u00a0"));
-      sen.appendChild(slot);
+      sen.appendChild(el("span","slot" + (B.checked ? (B.ok ? " right" : " wrong") : ""), B.checked ? q.ans : "\u00a0"));
     });
     box.appendChild(sen);
-    const pool = el("div","tiles");
-    q.tiles.forEach(t => { const used = B.built.includes(t); const b = el("button","tile" + (used ? " used" : ""),t.w); b.type = "button"; b.disabled = used || B.checked; b.onclick = () => { B.built.push(t); b2Question(); }; pool.appendChild(b); });
-    box.appendChild(pool);
-    const fb = el("p","gfb");
-    const row = el("div","g2row");
+    const fb = el("p","gfb"); const row = el("div","g2row");
     if (!B.checked) {
-      const clr = el("button","gghost","다시 놓기"); clr.type = "button"; clr.disabled = !B.built.length; clr.onclick = () => { B.built = []; b2Question(); };
-      const chk = el("button","gnext","확인"); chk.type = "button"; chk.disabled = !B.built.length;
-      chk.onclick = () => {
-        B.ok = B.built.map(t => t.w.toLowerCase()).join(" ") === q.ans.join(" ").toLowerCase();
+      const inp = el("input","ginput"); inp.type = "text"; inp.value = B.typed; inp.placeholder = "빈칸에 들어갈 말을 입력하세요";
+      inp.setAttribute("autocapitalize","off"); inp.setAttribute("autocomplete","off"); inp.setAttribute("autocorrect","off"); inp.spellcheck = false; inp.setAttribute("enterkeyhint","done"); inp.setAttribute("aria-label","빈칸에 들어갈 덩어리");
+      box.appendChild(inp);
+      box.appendChild(el("p","ghint", B.hint ? "힌트  " + hintOf(q.ans) : ""));
+      const hint = el("button","gghost","첫 글자 힌트"); hint.type = "button"; hint.disabled = B.hint; hint.onclick = () => { B.typed = inp.value; B.hint = true; b2Question(true); };
+      const chk = el("button","gnext","확인"); chk.type = "button";
+      const submit = () => {
+        B.typed = inp.value; if (!normA(B.typed)) { inp.focus(); return; }
+        const g = grade(B.typed, q.ans); B.ok = g !== "wrong"; B.close = g === "close";
         B.checked = true; if (B.ok) B.score++; else B.missed.push(q); b2Question();
       };
-      row.append(clr, chk);
+      chk.onclick = submit;
+      inp.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); submit(); } });
+      row.append(hint, chk);
+      if (focus) setTimeout(() => inp.focus({preventScroll:true}), 0);
     } else {
-      if (B.ok) fb.textContent = "정답!";
-      else { fb.appendChild(el("b",null,"정답 ")); fb.appendChild(document.createTextNode(q.ans.join(" ") + (q.c.note ? " · " + plain(q.c.note) : ""))); }
+      if (B.ok && !B.close) fb.textContent = "정답!";
+      else if (B.ok) { fb.textContent = "거의 맞았어요! 철자를 한 번 더 확인해요."; const m = el("p","gmine","내 답: "); m.appendChild(el("span",null,B.typed)); box.appendChild(m); }
+      else {
+        const m = el("p","gmine","내 답: "); m.appendChild(el("span",null,B.typed)); box.appendChild(m);
+        fb.appendChild(el("b",null,"정답 ")); fb.appendChild(document.createTextNode(q.ans + (q.c.note ? " · " + plain(q.c.note) : "")));
+      }
       const nx = el("button","gnext", B.i < B.q.length - 1 ? "다음 문제" : "결과 보기"); nx.type = "button";
-      nx.onclick = () => { B.i++; B.built = []; B.checked = false; if (B.i < B.q.length) b2Question(); else b2End(); };
+      nx.onclick = () => { B.i++; Object.assign(B, { checked: false, ok: false, close: false, typed: "", hint: false }); if (B.i < B.q.length) b2Question(true); else b2End(); };
       row.appendChild(nx); setTimeout(() => nx.focus({preventScroll:true}), 0);
     }
     box.append(fb, row);
@@ -506,7 +518,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
     const isBest = B.score > B.best; if (isBest) { B.best = B.score; try { localStorage.setItem(B2KEY, String(B.best)); } catch(e) {} }
     box.appendChild(el("p","gko", isBest ? "최고 기록이에요!" : `최고 기록 ${B.best}점`));
     box.appendChild(el("p","gbig",`${B.score} / ${B.q.length}`));
-    box.appendChild(el("p","gfb", B.score === B.q.length ? "완벽해요! 덩어리를 통째로 조립할 수 있어요." : B.score >= B.q.length * 0.6 ? "좋아요! 틀린 덩어리만 다시 소리 내어 말해보세요." : "괜찮아요. 단어 순서가 헷갈린 덩어리를 카드로 다시 연습해요."));
+    box.appendChild(el("p","gfb", B.score === B.q.length ? "완벽해요! 덩어리를 직접 꺼내 쓸 수 있어요." : B.score >= B.q.length * 0.6 ? "좋아요! 틀린 덩어리만 다시 소리 내어 말해보세요." : "괜찮아요. 틀린 덩어리를 카드로 다시 연습해요."));
     if (B.missed.length) {
       const ul = el("ul","gmiss");
       B.missed.forEach(q => { const li = el("li"); li.appendChild(el("small",null,q.c.ko)); li.appendChild(el("span",null,q.ps.map(x => x.b || x.t).join(""))); ul.appendChild(li); });
