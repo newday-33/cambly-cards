@@ -128,6 +128,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   .gmiss span{display:block;font-family:var(--en);font-size:1rem;color:var(--chalk)}
   .gmiss small{color:var(--chalk-dim)}
   .grow{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .gghost:disabled{opacity:.5;cursor:default}
   .gghost{background:transparent;color:var(--chalk);border:1px solid color-mix(in srgb,var(--chalk) 45%,transparent);border-radius:10px;padding:10px 14px;cursor:pointer;min-height:44px}
   </style>
   <section class="game" id="game" aria-labelledby="gameTitle">
@@ -380,9 +381,9 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
     box.appendChild(el("p","gko",`${scope}에서 ${Math.min(10, pool.length)}문제를 뽑아요.` + (G.best ? ` 최고 기록 ${G.best}점` : "")));
     box.appendChild(el("p","gsen","빈칸에 들어갈 덩어리를 빠르게 골라보세요."));
     const row = el("div","grow"); row.style.marginTop = "0";
-    const b = el("button","gnext","게임 시작"); b.type = "button"; b.onclick = () => gameStart("cat"); row.appendChild(b);
+    const b = el("button","gnext",pool.length === cards.length ? "전체 카드로 시작" : `‘${cat}’ 카드로 시작`); b.type = "button"; b.onclick = () => gameStart("cat"); row.appendChild(b);
     const n = againCards().length;
-    const a = el("button","gghost",`다시 볼 카드로 (${n}장)`); a.type = "button"; a.disabled = !n; a.onclick = () => gameStart("again"); row.appendChild(a);
+    const a = el("button","gghost", n ? `다시 볼 카드만 (${n}장)` : "다시 볼 카드 없음"); a.type = "button"; a.disabled = !n; a.onclick = () => gameStart("again"); row.appendChild(a);
     box.appendChild(row); G.screen = "intro";
   }
   function sentence(q, state){
@@ -473,9 +474,9 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
     box.appendChild(el("p","gko",`${scoped ? `‘${cat}’ 묶음` : "모든 묶음"}에서 ${Math.min(8, pool.length)}문제를 뽑아요.` + (B.best ? ` 최고 기록 ${B.best}점` : "")));
     box.appendChild(el("p","gsen","보기 없이 덩어리를 직접 써 보세요."));
     const row = el("div","grow"); row.style.marginTop = "0";
-    const b = el("button","gnext","게임 시작"); b.type = "button"; b.disabled = !pool.length; b.onclick = () => b2Start("cat"); row.appendChild(b);
+    const b = el("button","gnext",scoped ? `‘${cat}’ 카드로 시작` : "전체 카드로 시작"); b.type = "button"; b.disabled = !pool.length; b.onclick = () => b2Start("cat"); row.appendChild(b);
     const n = b2Pool("again").length;
-    const a = el("button","gghost",`다시 볼 카드로 (${n}장)`); a.type = "button"; a.disabled = !n; a.onclick = () => b2Start("again"); row.appendChild(a);
+    const a = el("button","gghost", n ? `다시 볼 카드만 (${n}장)` : "다시 볼 카드 없음"); a.type = "button"; a.disabled = !n; a.onclick = () => b2Start("again"); row.appendChild(a);
     box.appendChild(row); B.screen = "intro";
   }
   function b2Start(scope){
