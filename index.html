@@ -205,10 +205,11 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   }
   function merge(){
     const keep = view[idx] && view[idx].id;
-    cards = base.concat(mine).map((c, i) => [c, i]).sort((a, b) => catRank(a[0].cat) - catRank(b[0].cat) || a[1] - b[1]).map(p => p[0]);
+    const dkey = c => c.mine ? "9999" : (c.from || "0000");
+    cards = base.concat(mine).map((c, i) => [c, i]).sort((a, b) => (dkey(a[0]) < dkey(b[0]) ? 1 : dkey(a[0]) > dkey(b[0]) ? -1 : a[1] - b[1])).map(p => p[0]);
     renderCats(); computeView(keep); render(); fillCatSelect(); gameIntro(); b2Intro();
   }
-  function cats(){ const s = []; cards.forEach(c => { if (!s.includes(c.cat)) s.push(c.cat); }); return s; }
+  function cats(){ const s = []; cards.forEach(c => { if (!s.includes(c.cat)) s.push(c.cat); }); return s.sort((x, y) => catRank(x) - catRank(y)); }
 
   function renderCats(){
     const box = $("cats"); box.textContent = "";
