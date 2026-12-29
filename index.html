@@ -356,6 +356,12 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   function parts(t){ const out = []; const re = /\[\[(.+?)\]\]/g; let last = 0, m; while ((m = re.exec(t))) { if (m.index > last) out.push({t: t.slice(last, m.index)}); out.push({b: m[1]}); last = re.lastIndex; } if (last < t.length) out.push({t: t.slice(last)}); return out; }
   const words = s => s.trim().split(/\s+/).length;
   const againCards = () => cards.filter(c => progress[c.id] === "again");
+  function clearAgain(id){
+    if (progress[id] !== "again") return false;
+    progress[id] = "ok"; saveProgress();
+    if (filter === "again") { computeView(); render(); } else if (view[idx] && view[idx].id === id) render();
+    return true;
+  }
   function gamePool(){ const scoped = cards.filter(c => cat === "all" || c.cat === cat); return scoped.length >= 4 ? scoped : cards; }
   function makeQ(c, allAns){
     const exs = c.ex.filter(t => t.includes("[[")); const t = exs[Math.floor(Math.random() * exs.length)];
@@ -408,7 +414,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
         grid.querySelectorAll("button").forEach(x => { x.disabled = true; if (x.textContent === q.ans) x.classList.add("right"); });
         if (!ok) b.classList.add("wrong");
         sen.replaceWith(sentence(q, ok ? "right" : "wrong"));
-        if (ok) { G.score++; G.streak++; G.maxStreak = Math.max(G.maxStreak, G.streak); fb.textContent = G.streak > 2 ? `정답! ${G.streak}연속이에요.` : "정답!"; }
+        if (ok) { G.score++; G.streak++; G.maxStreak = Math.max(G.maxStreak, G.streak); fb.textContent = (G.streak > 2 ? `정답! ${G.streak}연속이에요.` : "정답!") + (clearAgain(q.c.id) ? " 다시 볼 카드에서 뺐어요." : ""); }
         else { G.streak = 0; G.missed.push(q); fb.textContent = ""; fb.appendChild(el("b",null,"정답 ")); fb.appendChild(document.createTextNode(q.ans + (q.c.note ? " · " + plain(q.c.note) : ""))); }
         const nx = el("button","gnext", G.i < G.q.length - 1 ? "다음 문제" : "결과 보기"); nx.type = "button";
         nx.onclick = () => { G.i++; if (G.i < G.q.length) gameQuestion(); else gameEnd(); };
@@ -508,15 +514,16 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
       const submit = () => {
         B.typed = inp.value; if (!normA(B.typed)) { inp.focus(); return; }
         const g = grade(B.typed, q.ans); B.ok = g !== "wrong"; B.close = g === "close";
-        B.checked = true; if (B.ok) B.score++; else B.missed.push(q); b2Question();
+        B.checked = true; B.cleared = false; if (B.ok) { B.score++; B.cleared = clearAgain(q.c.id); } else B.missed.push(q); b2Question();
       };
       chk.onclick = submit;
       inp.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); submit(); } });
       row.append(hint, chk);
       if (focus) setTimeout(() => inp.focus({preventScroll:true}), 0);
     } else {
-      if (B.ok && !B.close) fb.textContent = "정답!";
-      else if (B.ok) { fb.textContent = "거의 맞았어요! 철자를 한 번 더 확인해요."; const m = el("p","gmine","내 답: "); m.appendChild(el("span",null,B.typed)); box.appendChild(m); }
+      const cl = B.cleared ? " 다시 볼 카드에서 뺐어요." : "";
+      if (B.ok && !B.close) fb.textContent = "정답!" + cl;
+      else if (B.ok) { fb.textContent = "거의 맞았어요! 철자를 한 번 더 확인해요." + cl; const m = el("p","gmine","내 답: "); m.appendChild(el("span",null,B.typed)); box.appendChild(m); }
       else {
         const m = el("p","gmine","내 답: "); m.appendChild(el("span",null,B.typed)); box.appendChild(m);
         fb.appendChild(el("b",null,"정답 ")); fb.appendChild(document.createTextNode(q.ans + (q.c.note ? " · " + plain(q.c.note) : "")));
