@@ -242,6 +242,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   }
 
   function render(){
+    const na = cards.filter(c => progress[c.id] === "again").length; $("fAgain").textContent = na ? `다시 볼 카드 ${na}` : "다시 볼 카드";
     const stage = $("stage"); stage.textContent = ""; stage._open = null;
     if (!view.length) {
       const msg = !cards.length ? "아직 카드가 없어요." : filter === "again" ? "다시 볼 카드가 없어요. 잘하고 있어요!" : filter === "new" ? "이 묶음은 모두 한 번씩 연습했어요." : "이 묶음에는 카드가 없어요.";
@@ -322,7 +323,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
     else if (e.key === "1" && view[idx]) mark(view[idx].id, "ok");
     else if (e.key === "2" && view[idx]) mark(view[idx].id, "again");
   });
-  function setFilter(f){ filter = f; [["fAll","all"],["fAgain","again"],["fNew","new"]].forEach(([id,v]) => $(id).setAttribute("aria-pressed", String(v === f))); idx = 0; computeView(); render(); }
+  function setFilter(f){ filter = f; if (f === "again") { cat = "all"; renderCats(); } [["fAll","all"],["fAgain","again"],["fNew","new"]].forEach(([id,v]) => $(id).setAttribute("aria-pressed", String(v === f))); idx = 0; computeView(); render(); }
   $("fAll").onclick = () => setFilter("all"); $("fAgain").onclick = () => setFilter("again"); $("fNew").onclick = () => setFilter("new");
   $("shuffle").onclick = () => { shuffled = !shuffled; order = null; $("shuffle").textContent = shuffled ? "순서대로" : "섞기"; idx = 0; computeView(); render(); };
 
